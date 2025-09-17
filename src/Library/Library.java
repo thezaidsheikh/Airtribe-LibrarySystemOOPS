@@ -1,6 +1,7 @@
 package Library;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,25 +45,58 @@ public class Library {
         this.books.get(book.getStatus()).add(book);
     }
 
-    public void assignBook(Patron patron, Book book) {
-        if (book.getStatus() != BookStatusEnum.available) {
+    // Issue Book
+    public void assignBook(LendingProcess lendingProcess) {
+        if (lendingProcess.getBook().getStatus() != BookStatusEnum.available) {
             throw new IllegalArgumentException("Book is not available for lending");
         }
-        book.setStatus(BookStatusEnum.borrowed);
-        this.lendingProcesses.get(LendingStatusEnum.issued).add(new LendingProcess(patron, book));
-        this.books.get(book.getStatus()).remove(book);
-        this.books.get(book.getStatus()).add(book);
+        lendingProcess.getBook().setStatus(BookStatusEnum.borrowed);
+        lendingProcess.setStatus(LendingStatusEnum.issued);
+        lendingProcess.setIssueDate(new Date());
+        this.lendingProcesses.get(LendingStatusEnum.issued).add(lendingProcess);
+        this.books.get(lendingProcess.getBook().getStatus()).remove(lendingProcess.getBook());
+        this.books.get(lendingProcess.getBook().getStatus()).add(lendingProcess.getBook());
     }
 
-    public void returnBook(Patron patron, Book book) {
-        if (book.getStatus() != BookStatusEnum.borrowed) {
+    // Return Book
+    public void returnBook(LendingProcess lendingProcess) {
+        if (lendingProcess.getBook().getStatus() != BookStatusEnum.borrowed) {
             throw new IllegalArgumentException("Book is not borrowed yet");
         }
-        book.setStatus(BookStatusEnum.available);
+        lendingProcess.getBook().setStatus(BookStatusEnum.available);
+        lendingProcess.setStatus(LendingStatusEnum.returned);
+        lendingProcess.setReturnDate(new Date());
+        
+        this.lendingProcesses.get(LendingStatusEnum.issued).remove(lendingProcess);
+        this.lendingProcesses.get(LendingStatusEnum.returned).add(lendingProcess);
+        this.books.get(lendingProcess.getBook().getStatus()).remove(lendingProcess.getBook());
+        this.books.get(lendingProcess.getBook().getStatus()).add(lendingProcess.getBook());
+    }
 
-        this.lendingProcesses.get(LendingStatusEnum.issued).remove(new LendingProcess(patron, book));
-        this.lendingProcesses.get(LendingStatusEnum.returned).add(new LendingProcess(patron, book));
-        this.books.get(book.getStatus()).remove(book);
-        this.books.get(book.getStatus()).add(book);
+    // Search available Book By Author
+    public List<Book> searchBookByAuthor(String name) {
+        return this.books.get(BookStatusEnum.available).stream().filter(book -> book.getAuthor().contains(name)).toList();
+    }
+
+    // Search available Book By Title
+    public List<Book> searchBookByTitle(String title) {
+        return this.books.get(BookStatusEnum.available).stream().filter(book -> book.getTitle().contains(title)).toList();
+    }
+
+    public void printBooks(List<Book> books) {
+        System.out.println("\nBooks:");
+        for (Book book : books) {
+            System.out.println(book.getTitle() + " by " + book.getAuthor() + " (" + book.getISBN() + ")" + " - " + book.getPublishYear());
+        }
+    }
+
+    public void printLendingProcesses() {
+        System.out.println("\nLending Processes:");
+        for (LendingProcess lendingProcess : lendingProcesses.get(LendingStatusEnum.issued)) {
+            System.out.println(lendingProcess.toString());
+        }
+        for (LendingProcess lendingProcess : lendingProcesses.get(LendingStatusEnum.returned)) {
+            System.out.println(lendingProcess.toString());
+        }
     }
 }
